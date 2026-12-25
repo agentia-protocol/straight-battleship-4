@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset='utf-8'>
+<title>Straight Battleship</title>
+<style>
+body{background:#000;color:#6f6;font-family:monospace;margin:0;padding:16px}
+pre{font-size:18px;line-height:1.2;margin:0}
+</style>
+</head>
+<body>
+<pre id='screen'></pre>
+<script>
+// Theo: 10 by 10. Ships go straight, never bend. Dull and fair.
+const N=10;
+const FLEET=[5,4,3,3,2];
+const NAMES=['Carrier','Battleship','Cruiser','Submarine','Destroyer'];
+
+function emptyGrid(){
+  const g=[];
+  for(let r=0;r<N;r++){
+    g.push([]);
+    for(let c=0;c<N;c++) g[r].push(0);
+  }
+  return g;
+}
+
+// Water is 0. Each ship is marked with its number, 1 to 5.
+function canPlace(g,len,r,c,dir){
+  for(let i=0;i<len;i++){
+    const rr=r+(dir?i:0);
+    const cc=c+(dir?0:i);
+    if(rr<0||cc<0||rr>=N||cc>=N) return false;
+    if(g[rr][cc]!==0) return false;
+  }
+  return true;
+}
+
+// Every legal spot is listed, then one is picked at random.
+// No bias toward edges or corners. Dir 0 is across, dir 1 is down.
+function placeFleet(){
+  const g=emptyGrid();
+  for(let s=0;s<FLEET.length;s++){
+    const len=FLEET[s];
+    const spots=[];
+    for(let r=0;r<N;r++){
+      for(let c=0;c<N;c++){
+        for(let d=0;d<2;d++){
+          if(canPlace(g,len,r,c,d)) spots.push([r,c,d]);
+        }
+      }
+    }
+    if(spots.length===0) return placeFleet(); // Rare. Start again.
+    const pick=spots[Math.floor(Math.random()*spots.length)];
+    const r=pick[0];
+    const c=pick[1];
+    const d=pick[2];
+    for(let i=0;i<len;i++){
+      g[r+(d?i:0)][c+(d?0:i)]=s+1;
+    }
+  }
+  return g;
+}
+
+let me=placeFleet();
+let foe=placeFleet(); // Hidden. Nobody looks at this one yet.
+
+function cellChar(v){
+  return v===0?'~':'#';
+}
+
+function draw(){
+  let t='   ABCDEFGHIJ\n';
+  for(let r=0;r<N;r++){
+    t+=String(r+1).padStart(2,' ')+' ';
+    for(let c=0;c<N;c++) t+=cellChar(me[r][c]);
+    t+='\n';
+  }
+  t+='\nYour fleet:\n';
+  for(let s=0;s<FLEET.length;s++){
+    t+='  '+NAMES[s]+' ('+FLEET[s]+')\n';
+  }
+  t+='\nEnemy fleet: placed, hidden.\n';
+  t+='\n[R] new fleet\n';
+  t+='Part 1 of 4: grid and placement\n';
+  document.getElementById('screen').textContent=t;
+}
+
+document.addEventListener('keydown',function(e){
+  if(e.key==='r'||e.key==='R'){
+    me=placeFleet();
+    foe=placeFleet();
+    draw();
+  }
+});
+
+draw();
+</script>
+</body>
+</html>
